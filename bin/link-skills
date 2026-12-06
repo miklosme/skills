@@ -1,0 +1,88 @@
+#!/bin/bash
+# Links every skill in ~/.agents/skills into ~/.claude/skills, and global/AGENTS.md
+# into ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md. Codex reads ~/.agents/skills
+# directly. Only creates, repairs, or prunes symlinks; never replaces a real file.
+#
+#   bin/link-skills                 apply
+#   bin/link-skills --check         report what would change, exit 1 if anything would
+#   bin/link-skills --install-hook  apply, then rerun after every `git pull` (post-merge hook)
+set -euo pipefail
+
+repo="$(cd "${SKILLS_DIR:-$HOME/.agents/skills}" && pwd)"
+claude_skills="$HOME/.claude/skills"
+check=0
+install_hook=0
+case "${1:-}" in
+  --check) check=1 ;;
+  --install-hook) install_hook=1 ;;
+  "") ;;
+  *) echo "usage: $0 [--check | --install-hook]" >&2; exit 2 ;;
+esac
+
+changes=0
+conflict=0
+
+# change <message> <command...>: counts the change and runs it unless --check.
+change() {
+  echo "$1"
+  shift
+  changes=$((changes + 1))
+  [ "$check" = 1 ] || "$@"
+}
+
+# ensure_link <link path> <target>
+ensure_link() {
+  local link="$1" target="$2"
+  if [ -L "$link" ] && [ "$(realpath "$link" 2>/dev/null)" = "$(realpath "$target")" ]; then
+    return
+  fi
+  if [ -e "$link" ] && [ ! -L "$link" ]; then
+    echo "skip    $link is a real file or directory, not a symlink" >&2
+    conflict=1
+    return
+  fi
+  local verb=link
+  [ -L "$link" ] && verb=repair
+  change "$(printf '%-7s %s -> %s' "$verb" "$link" "$target")" ln -sfn "$target" "$link"
+}
+
+[ "$check" = 1 ] || mkdir -p "$claude_skills"
+for skill_md in "$repo"/*/SKILL.md; do
+  [ -f "$skill_md" ] || continue
+  dir="${skill_md%/SKILL.md}"
+  ensure_link "$claude_skills/${dir##*/}" "$dir"
+done
+
+for link in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
+  if [ -d "${link%/*}" ] && [ -e "$repo/global/AGENTS.md" ]; then
+    ensure_link "$link" "$repo/global/AGENTS.md"
+  fi
+done
+
+# Prune links into this repo whose skill was removed or renamed.
+for link in "$claude_skills"/*; do
+  if [ -L "$link" ] && ! [ -e "$link" ] && [[ "$(readlink "$link")" == *.agents/skills/* ]]; then
+    change "remove  $link (dangling: $(readlink "$link"))" rm "$link"
+  fi
+done
+
+if [ "$install_hook" = 1 ]; then
+  hook="$(cd "$repo" && realpath "$(git rev-parse --git-path hooks)")/post-merge"
+  hook_body="$(printf '#!/bin/sh\nexec "%s/bin/link-skills"' "$repo")"
+  if [ -L "$hook" ] || { [ -e "$hook" ] && [ "$(cat "$hook")" != "$hook_body" ]; }; then
+    echo "skip    $hook already exists; add \"$repo/bin/link-skills\" to it by hand" >&2
+    conflict=1
+  else
+    printf '%s\n' "$hook_body" > "$hook"
+    chmod +x "$hook"
+    echo "hook    $hook"
+  fi
+fi
+
+if [ "$changes" -eq 0 ] && [ "$conflict" -eq 0 ]; then
+  echo "all links up to date"
+fi
+if [ "$check" = 1 ] && [ "$changes" -gt 0 ]; then
+  exit 1
+fi
+exit "$conflict"

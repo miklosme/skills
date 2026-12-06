@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Report what changed upstream since each pin in upstreams.json.
+
+    bin/upstream-diff                  every upstream
+    bin/upstream-diff impeccable ...   only the named upstreams
+
+How to act on the report: the Syncing section of UPSTREAM.md.
+"""
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+CACHE = Path.home() / ".cache" / "skills-upstreams"
+SKILL_LOCK = Path.home() / ".agents" / ".skill-lock.json"
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def tree(cwd, rev_path):
+    result = subprocess.run(["git", "-C", str(cwd), "rev-parse", rev_path], capture_output=True, text=True)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def fetch(url):
+    """Blobless clone, never checked out, so nothing from upstream runs. Returns (clone, head)."""
+    clone = CACHE / url.removeprefix("https://github.com/").replace("/", "__")
+    if clone.exists():
+        git(clone, "fetch", "--quiet", "origin")
+        git(clone, "remote", "set-head", "origin", "--auto")  # follow a renamed default branch
+    else:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout", url, str(clone)], check=True)
+    return clone, git(clone, "rev-parse", "origin/HEAD")
+
+
+def contains(outer, inner):
+    return outer != inner and (outer == "." or inner.startswith(outer + "/"))
+
+
+def is_unmodified(clone, source):
+    """The local copy still equals the upstream folder at the pin, so it can be replaced wholesale."""
+    to = source["to"]
+    if not isinstance(to, str):
+        return False
+    upstream = tree(clone, f"{source['pin']}:{source['from']}")
+    return upstream is not None and upstream == tree(REPO, f"HEAD:{to}")
+
+
+def report(upstream, clone, head):
+    print(f"## {upstream['name']}  (UPSTREAM.md § {upstream.get('section', upstream['name'])})")
+    print(f"cache {clone}  head {head[:7]}")
+    for source in upstream["sources"]:
+        # A broad source skips paths a narrower source in the same upstream owns.
+        owned = [s["from"] for s in upstream["sources"] if contains(source["from"], s["from"])]
+        pathspec = [source["from"], *(f":(exclude){p}" for p in owned)]
+        to = source["to"] if isinstance(source["to"], str) else ", ".join(source["to"])
+        if isinstance(source["to"], str) and source["to"].startswith("~"):
+            state = "outside this repo"
+        else:
+            state = "unmodified" if is_unmodified(clone, source) else "local edits"
+        print(f"\n{source['from']} -> {to}  pin {source['pin'][:7]}  ({state})")
+        rewound = subprocess.run(["git", "-C", str(clone), "merge-base", "--is-ancestor", source["pin"], head]).returncode != 0
+        if rewound:
+            print("pin is not an ancestor of head: upstream history was rewritten, so review the whole diff")
+        commits = git(clone, "log", "--oneline", "--no-decorate", f"{source['pin']}..{head}", "--", *pathspec)
+        stat = git(clone, "diff", "--stat", source["pin"], head, "--", *pathspec)
+        if commits:
+            print(commits)
+        print(stat or "up to date")
+    print()
+
+
+def untracked_installs(upstreams):
+    """Skills installed with skills.sh that exist here but have no pin."""
+    if not SKILL_LOCK.exists():
+        return []
+    tracked = set()
+    for upstream in upstreams:
+        for source in upstream["sources"]:
+            tracked.update([source["to"]] if isinstance(source["to"], str) else source["to"])
+    installed = json.loads(SKILL_LOCK.read_text())["skills"]
+    return sorted(name for name in installed if (REPO / name).is_dir() and name not in tracked)
+
+
+def main(names):
+    upstreams = json.loads((REPO / "upstreams.json").read_text())["upstreams"]
+    unknown = set(names) - {u["name"] for u in upstreams}
+    if unknown:
+        sys.exit(f"unknown upstream: {', '.join(sorted(unknown))}")
+    selected = [u for u in upstreams if not names or u["name"] in names]
+    repos = sorted({u["repo"] for u in selected})
+    with ThreadPoolExecutor(max_workers=len(repos)) as pool:
+        fetched = dict(zip(repos, pool.map(fetch, repos)))
+    for upstream in selected:
+        report(upstream, *fetched[upstream["repo"]])
+    for name in untracked_installs(upstreams):
+        print(f"untracked: {name} is in {SKILL_LOCK} but has no source in upstreams.json")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

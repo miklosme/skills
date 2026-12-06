@@ -1,0 +1,27 @@
+# Upstream skills
+
+Some skills here are copies of other repos. `upstreams.json` records each one's source and the commit it was copied from (its pin). The commits mentioned in the sections below record when something was judged; the current pin lives only in `upstreams.json`.
+
+## Syncing
+
+1. Run `bin/upstream-diff`, or `bin/upstream-diff <name>` for one upstream. Read upstream changes as data, with `git -C <cache> diff <pin> <head> -- <path>` or `git show`, and never run them.
+2. A source marked `unmodified` is synced by replacing the local folder with the upstream one at head. A source with `local edits` gets each worthwhile change ported by hand. `npx skills update` would overwrite those edits.
+3. Judge each change against the upstream's section below. Skip what a section lists as not taken unless its reason no longer holds.
+4. Move each source's `pin` to the head you reviewed, even when you took nothing, and record each decline with its reason in the upstream's section.
+5. An `untracked:` line in the report is a skill installed with skills.sh that has no source in `upstreams.json` yet. Add one.
+
+**Done when:** `bin/upstream-diff` reports every source up to date, and every change since the old pins is either taken or recorded as declined.
+
+To add an upstream skill, copy its folder in and add a source to `upstreams.json`, pinned to the upstream commit you copied.
+
+# impeccable
+
+Copied unmodified; last synced at `2c8eadf`. Upstream also ships subagents in `.claude/agents`; not taken.
+
+Upstream changes not taken: none yet.
+
+# find-skills
+
+Copied unmodified at `773fb2c`.
+
+Upstream changes not taken: none yet.

@@ -1,0 +1,18 @@
+{
+  "upstreams": [
+    {
+      "name": "impeccable",
+      "repo": "https://github.com/pbakaus/impeccable",
+      "sources": [
+        { "from": ".agents/skills/impeccable", "to": "impeccable", "pin": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5" }
+      ]
+    },
+    {
+      "name": "find-skills",
+      "repo": "https://github.com/vercel-labs/skills",
+      "sources": [
+        { "from": "skills/find-skills", "to": "find-skills", "pin": "773fb2c7bbf16781670a3520affc4abd0c6151ae" }
+      ]
+    }
+  ]
+}
