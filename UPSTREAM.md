@@ -25,3 +25,13 @@ Upstream changes not taken: none yet.
 Copied unmodified at `773fb2c`.
 
 Upstream changes not taken: none yet.
+
+# tstack
+
+Nine skills copied from `skills/`: `babysit-pr`, `council`, `file-pr`, `full-send`, `full-stop`, `leaving-pr-comments`, `modernize`, `sol-loop`, `takeover`. Each is pinned to the upstream commit its folder matches.
+
+Local edits: `council` names Gemini Neon where upstream says Gemini Pro. Keep the rename when syncing.
+
+Skills not taken: `catch-up` (added upstream; not yet judged).
+
+Upstream changes not taken: none yet.

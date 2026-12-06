@@ -13,6 +13,21 @@
       "sources": [
         { "from": "skills/find-skills", "to": "find-skills", "pin": "773fb2c7bbf16781670a3520affc4abd0c6151ae" }
       ]
+    },
+    {
+      "name": "tstack",
+      "repo": "https://github.com/t3dotgg/tstack",
+      "sources": [
+        { "from": "skills/babysit-pr", "to": "babysit-pr", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/council", "to": "council", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/file-pr", "to": "file-pr", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/full-send", "to": "full-send", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/full-stop", "to": "full-stop", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/leaving-pr-comments", "to": "leaving-pr-comments", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/modernize", "to": "modernize", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/sol-loop", "to": "sol-loop", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
+        { "from": "skills/takeover", "to": "takeover", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" }
+      ]
     }
   ]
 }
