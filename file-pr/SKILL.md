@@ -38,6 +38,35 @@ command output, temporary test run before cleanup, scenario run, or
 before/after captures). When no permanent test cleared the repo's bar, write
 `Tests kept: none` and show the proof instead.
 
+When the diff changes anything a user can see, directly or indirectly (a CSS
+refactor that shifts layout counts), the Verification section shows it as a
+before/after table. Treat this rule as the user's standing request for browser
+work.
+
+1. Capture before on the base branch and after on the PR branch, at the same
+   viewport and in the same state. Use the project's own run or verify skill
+   when it has one, otherwise the harness's browser or preview tools. Look at
+   each capture before using it.
+2. Upload the images to an orphan `pr-media` branch that is never merged.
+   Build its commit with plumbing so the repo's hooks do not run on media:
+   `git hash-object -w` each file, `git mktree`, `git commit-tree` (with the
+   current `origin/pr-media` as parent when it exists), then
+   `git push origin <sha>:refs/heads/pr-media`. Never use `--no-verify`. Put
+   files under `<branch-name>/` so PRs do not collide.
+3. Link each image as
+   `https://github.com/<owner>/<repo>/blob/pr-media/<path>?raw=true`. Never
+   link `raw.githubusercontent.com`: in a private repo it shows a broken image.
+
+```markdown
+| Before | After |
+| --- | --- |
+| ![before](https://github.com/<owner>/<repo>/blob/pr-media/<branch>/before.png?raw=true) | ![after](https://github.com/<owner>/<repo>/blob/pr-media/<branch>/after.png?raw=true) |
+```
+
+Retake the captures and replace them in the body when a later commit changes
+the UI they show. Never ask the user to drag files in. Only when the push is
+not possible, say so in the PR and tell the user where the local files are.
+
 End the description with the model name and harness that made the changes, for
 example `Created with <model> in <harness>.` Include subagent models that wrote
 part of the change. Use the human-readable model name reported by the harness,

@@ -30,7 +30,10 @@ Upstream changes not taken: none yet.
 
 Nine skills copied from `skills/`: `babysit-pr`, `council`, `file-pr`, `full-send`, `full-stop`, `leaving-pr-comments`, `modernize`, `sol-loop`, `takeover`. Each is pinned to the upstream commit its folder matches.
 
-Local edits: `council` names Gemini Neon where upstream says Gemini Pro. Keep the rename when syncing.
+Local edits, kept when syncing:
+
+- `council` names Gemini Neon where upstream says Gemini Pro.
+- `file-pr` requires before/after screenshots for visible changes and uploads them to an orphan `pr-media` branch (adapted from the `pr-desc` skill and `rigor/playbooks/opening-a-pr.md` in skills-shared).
 
 Skills not taken: `catch-up` (added upstream; not yet judged).
 
