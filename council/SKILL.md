@@ -21,6 +21,8 @@ In T3 Code, use `orchestrator_capabilities` to resolve the models, then
 the harness's subagent tools. If you cannot reach three providers, or a named
 member is unavailable, report it instead of substituting.
 
+When delegating, make sure the new council member is in standard speed, never in fast mode.
+
 Give each delegate the request and relevant context. For review or feedback,
 keep their work read-only. Collect their responses and summarize the useful
 findings, disagreements, and recommended next steps.
@@ -46,11 +48,11 @@ Put this section before the model and harness line at the end:
 
 Rounds: 2
 
-| Delegate | Round 1 | Round 2 |
-| --- | --- | --- |
-| Claude Opus | 7/10 | 9/10 |
-| GPT Sol | 8/10 | 10/10 |
-| Gemini Neon | 7/10 | 9/10 |
+| Delegate    | Round 1 | Round 2 |
+| ----------- | ------- | ------- |
+| Claude Opus | 7/10    | 9/10    |
+| GPT Sol     | 8/10    | 10/10   |
+| Gemini Neon | 7/10    | 9/10    |
 ```
 
 If a delegate gives no score, write `no score`. Do not invent one.
