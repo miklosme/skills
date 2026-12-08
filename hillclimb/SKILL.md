@@ -20,12 +20,12 @@ verdicts.
 
 ## Inputs
 
-| Input  | What the user gives                                | When missing           |
-| ------ | -------------------------------------------------- | ---------------------- |
-| Target | References that show what good looks like          | Ask                    |
-| Metric | A value to move, or what they like in the target   | Derive from the target |
-| Tools  | How to measure the metric, or how to show the work | Choose                 |
-| Budget | Workers per round, round limit, models             | 3 workers, 3 rounds    |
+| Input  | What the user gives                                | When missing                                                                 |
+| ------ | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Target | References that show what good looks like          | Ask                                                                          |
+| Metric | A value to move, or what they like in the target   | Derive from the target                                                       |
+| Tools  | How to measure the metric, or how to show the work | Choose                                                                       |
+| Budget | Workers per round, round limit, models             | At most 10 workers, at most 5 rounds, Gemini 4 Neon (high reasoning) workers |
 
 ## 1. Contract
 
@@ -50,10 +50,10 @@ absolute path. Write `CONTRACT.md` in it:
 - **Budget**: workers per round, round limit, council members, worker
   model, parallel or in sequence.
 
-|                   | Measured                                 | Judged                                       |
-| ----------------- | ---------------------------------------- | -------------------------------------------- |
-| Gate: it stays if | the number improves by more than noise   | fewer than half the members answer `before`  |
-| Stop rule         | the number reaches the user's value      | no finding is raised by two or more members  |
+|                   | Measured                               | Judged                                      |
+| ----------------- | -------------------------------------- | ------------------------------------------- |
+| Gate: it stays if | the number improves by more than noise | fewer than half the members answer `before` |
+| Stop rule         | the number reaches the user's value    | no finding is raised by two or more members |
 
 Both kinds also stop when a whole batch was reverted, and at the round
 limit.
@@ -139,8 +139,8 @@ In T3 Code that is `delegate_task` with `isolation: "worktree"`. Otherwise
 workers run one after another in your checkout, each committing before the
 next starts. Reviewers also start and stop their own instance.
 
-Use the worker model the user names. Unnamed, pick a fast one and record it
-in the contract.
+Use the worker model the user names. Unnamed, use Gemini 4 Neon with high
+reasoning and record it in the contract.
 
 Parallel workers share `<run>/WORKERS.md`, so each brief carries only its
 task. Write it before the first batch and bring it up to date before each
