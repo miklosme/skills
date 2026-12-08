@@ -358,8 +358,8 @@ function roundBands(svg, y, h, labels) {
 (function cost() {
   const host = document.getElementById('cost-chart');
   const legend = items => `<div class="legend">${items.join('')}</div>`;
-  const draw = { round: byRound, model: byModel };
-  tabs(document.getElementById('cost-tabs'), { round: 'By round', model: 'By model and token type' }, k => { host.innerHTML = ''; draw[k](); });
+  const draw = { round: byRound, model: byModel, role: byRole };
+  tabs(document.getElementById('cost-tabs'), { round: 'By round', role: 'By role', model: 'By model and token type' }, k => { host.innerHTML = ''; draw[k](); });
 
   function byRound() {
     const rows = DATA.costByRound;
@@ -415,6 +415,43 @@ function roundBands(svg, y, h, labels) {
     });
     host.innerHTML = legend(parts.map(([k, lab]) => `<span><i class="sw" style="background:var(--fg2);opacity:${op[k]}"></i>${lab}</span>`));
     host.appendChild(svg);
+  }
+  function byRole() {
+    // orchestrator turns, then each agent kind; bars share one scale so lengths compare, labels give the share
+    const roles = {};
+    const add = (role, x) => {
+      const r = roles[role] ??= { role, cost: 0, n: 0, byModel: {} };
+      r.cost += x.cost || 0; r.n += 1;
+      r.byModel[x.model] = (r.byModel[x.model] || 0) + (x.cost || 0);
+    };
+    DATA.turns.forEach(t => add('orchestrator', t));
+    DATA.agents.forEach(a => add(a.kind, a));
+    const rows = Object.values(roles).sort((a, b) => b.cost - a.cost);
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const runs = r => r.role === 'orchestrator' ? plural(r.n, 'turn') : plural(r.n, 'agent');
+    const max = Math.max(...rows.map(r => r.cost), 1e-9);
+    const RH = 30, L = Math.max(110, LABEL), H = rows.length * RH + 12;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Cost per agent role split by model' });
+    const Xc = v => L + v / max * (W - L - 110);
+    rows.forEach((r, i) => {
+      const y = 6 + i * RH;
+      el('text', { x: 0, y: y + 14, class: 'lane-label' }, svg).textContent = cap(r.role);
+      let acc = 0;
+      DATA.models.forEach(m => {
+        const v = r.byModel[m.id] || 0; if (v <= 0) return;
+        const rect = el('rect', { x: Xc(acc) + (acc ? 1 : 0), y, width: Math.max(0.5, Xc(acc + v) - Xc(acc) - (acc ? 1 : 0)), height: 20, fill: C(m.color), class: 'hit' }, svg);
+        bindTip(rect, `<b>${esc(cap(r.role))} · ${esc(m.label)}</b><br>${fmt$(v)} of ${fmt$(r.cost)}`);
+        acc += v;
+      });
+      const t = el('text', { x: Xc(acc) + 6, y: y + 14, style: 'fill: var(--fg); font-weight:600' }, svg);
+      t.textContent = `${fmt$(r.cost)} · ${Math.round(r.cost / (DATA.total || 1) * 100)}%`;
+      bindTip(t, `<b>${esc(cap(r.role))}</b><br>${runs(r)}, ${fmt$(r.cost / (r.n || 1))} each on average`);
+    });
+    host.innerHTML = legend(DATA.models.map(m => `<span><i class="sw" style="background:${C(m.color)}"></i>${esc(m.label)}</span>`));
+    host.appendChild(svg);
+    const note = document.createElement('p'); note.className = 'small';
+    note.textContent = 'Orchestrator is its own turns; every other row is the agents of that kind, as the lane rules in run.json name them.';
+    host.appendChild(note);
   }
 
   const count = m => [m.agents && plural(m.agents, 'agent'), m.turns && plural(m.turns, 'turn')].filter(Boolean).join(', ');
