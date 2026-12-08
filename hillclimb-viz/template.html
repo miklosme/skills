@@ -1,0 +1,456 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hillclimb run</title>
+<!--
+  Filled by scripts/viz.py render, which replaces the DATA slot below.
+  Colors come from the host's theme variables (T3 Code sets them) and fall
+  back to the values here when the file is opened on its own.
+-->
+<style>
+:root {
+  color-scheme: light dark;
+  --c0: var(--chart-1, #257de0);
+  --c1: var(--chart-2, #f47230);
+  --c2: var(--chart-3, #00b894);
+  --c3: var(--chart-4, #6a4ce2);
+  --c4: var(--chart-5, #ee7fac);
+  --c5: var(--chart-6, #008a17);
+  --fg: var(--foreground, light-dark(#191919, #ececec));
+  --fg2: var(--muted-foreground, light-dark(#666, #9a9a9a));
+  --line: var(--border, light-dark(#ddd, #333));
+  --bg: var(--background, light-dark(#fff, #161616));
+  --bad: var(--destructive, #dc3c3d);
+  --warn: var(--warning, #f2a600);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--fg); font-size: 13px; line-height: 1.45; }
+.wrap { max-width: 1100px; margin: 0 auto; }
+h2 { font-size: 14px; font-weight: 600; margin: 28px 0 4px; }
+.sub { color: var(--fg2); font-size: 12px; margin: 0 0 10px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.kpi { border: 1px solid var(--line); border-radius: var(--radius, 8px); padding: 10px 12px; min-width: 0; }
+.kpi .l { color: var(--fg2); font-size: 11px; }
+.kpi .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.kpi .d { color: var(--fg2); font-size: 11px; }
+@media (max-width: 560px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#summary { margin: 10px 0 0; }
+#summary b { color: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--fg2); margin: 6px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { fill: var(--fg2); font-size: 10px; font-family: var(--font-sans, system-ui, sans-serif); }
+svg .lane-label { fill: var(--fg); font-size: 10.5px; }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .band { fill: var(--fg); opacity: 0.035; }
+svg .hit { cursor: default; }
+.legend svg { display: inline; width: 10px; height: 10px; }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--popover, var(--bg)); color: var(--popover-foreground, var(--fg)); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-size: 11.5px; max-width: 320px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; }
+.tip b { font-weight: 600; }
+.tip .r { color: var(--fg2); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--fg2); font-size: 11px; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.sev { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 11px; }
+.sev i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.small { font-size: 11px; color: var(--fg2); }
+.tabs { display: flex; gap: 4px; margin: 4px 0 8px; }
+.tabs button { font: inherit; font-size: 11.5px; border: 1px solid var(--line); background: transparent; color: var(--fg2); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { color: var(--fg); border-color: var(--fg2); }
+.notes { color: var(--fg2); font-size: 11.5px; padding-left: 18px; }
+.notes li { margin: 2px 0; }
+.notes a { color: inherit; }
+.scrollx { overflow-x: auto; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <p class="sub" id="summary"></p>
+
+  <h2>Timeline of rounds and agents</h2>
+  <p class="sub">Each bar is one agent, from start to finish. Shaded bands are rounds. Hover anything for details.</p>
+  <div class="legend" id="tl-legend"></div>
+  <div id="timeline"></div>
+
+  <section id="metrics-section">
+    <h2>Progress of metrics</h2>
+    <p class="sub">Same time axis as the timeline. Hollow dots are round baselines; filled dots are values measured between them. A line holds its value until the next measurement.</p>
+    <div id="metrics"></div>
+  </section>
+
+  <h2>Cost at API list prices</h2>
+  <p class="sub">Every turn's recorded tokens, priced per model: uncached input, cache reads, cache writes, output. An estimate, not a bill.</p>
+  <div class="tabs" id="cost-tabs"></div>
+  <div id="cost-chart"></div>
+  <div class="scrollx"><table id="cost-table" style="min-width: 620px"></table></div>
+
+  <h2>Hiccups</h2>
+  <p class="sub">What went wrong or cost time, in order. High means time lost or work redone.</p>
+  <div class="tabs" id="hic-tabs"></div>
+  <div class="scrollx"><table id="hiccups"></table></div>
+
+  <h2>Notes</h2>
+  <ul class="notes" id="notes"></ul>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = /*DATA*/null;
+
+const NS = 'http://www.w3.org/2000/svg';
+const t0 = DATA.t0, t1 = DATA.t1;
+const MODEL = Object.fromEntries(DATA.models.map(m => [m.id, m]));
+const C = i => `var(--c${i % 6})`;
+const mcolor = id => C(MODEL[id].color);
+const SEVC = { 3: 'var(--bad)', 2: 'var(--warn)', 1: 'var(--fg2)' };
+const SEVL = { 3: 'High', 2: 'Medium', 1: 'Low' };
+const multiDay = new Date(t0).toDateString() !== new Date(t1).toDateString();
+const fmt$ = v => v >= 100 ? '$' + Math.round(v).toLocaleString() : '$' + v.toFixed(2);
+const fmtHM = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const fmtT = ms => (multiDay ? new Date(ms).toLocaleDateString(undefined, { weekday: 'short' }) + ' ' : '') + fmtHM(ms);
+const dur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+const fmtTok = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'K' : String(n);
+const fmtV = v => Math.abs(v) >= 10000 ? +(v / 1000).toFixed(1) + 'K' : Number.isInteger(v) ? v.toLocaleString() : String(+v.toPrecision(3));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cachedPct = tok => Math.round(tok.cached / Math.max(1, tok.input) * 100);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+document.title = DATA.title + ' · hillclimb run';
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const tip = document.getElementById('tip');
+function bindTip(node, html) {
+  node.addEventListener('mousemove', ev => {
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+    tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+  });
+  node.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+}
+function tabs(host, views, onPick) {
+  const keys = Object.keys(views);
+  host.innerHTML = keys.map((k, i) => `<button data-k="${k}" aria-pressed="${i === 0}">${esc(views[k])}</button>`).join('');
+  host.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    host.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    onPick(b.dataset.k);
+  });
+  onPick(keys[0]);
+}
+
+// ---------- shared x scale ----------
+// The timeline and the metric panels share one label column and one time axis.
+const labelChars = Math.max(12, ...DATA.lanes.map(l => l.label.length));
+const W = 712, RIGHT = 10, LABEL = Math.min(170, Math.max(92, Math.round(labelChars * 5.7 + 8)));
+const maxChars = Math.floor((LABEL - 8) / 5.7);
+const clip = s => s.length > maxChars ? s.slice(0, maxChars - 1) + '…' : s;
+function wrap(text, limit = 9) {
+  const lines = []; let line = '';
+  text.split(' ').forEach(w => { if (line && (line + ' ' + w).length > maxChars) { lines.push(line); line = w; } else line = line ? line + ' ' + w : w; });
+  return lines.concat(line).slice(0, limit).map(clip);
+}
+const X = ms => LABEL + (ms - t0) / (t1 - t0 || 1) * (W - LABEL - RIGHT);
+
+const TICK = [5, 10, 15, 30, 60, 120, 180, 360, 720, 1440].map(m => m * 60e3).find(s => (t1 - t0) / s <= 14) || 2880 * 60e3;
+function ticks() {
+  const d = new Date(t0); d.setHours(0, 0, 0, 0);
+  const out = [];
+  for (let ms = d.getTime(); ms <= t1; ms += TICK) if (ms >= t0) out.push(ms);
+  return out;
+}
+const isMidnight = ms => { const d = new Date(ms); return d.getHours() === 0 && d.getMinutes() === 0; };
+function timeGrid(svg, y, h) {
+  ticks().forEach(ms => el('line', { x1: X(ms), x2: X(ms), y1: y, y2: y + h, class: 'grid', 'stroke-dasharray': isMidnight(ms) ? '' : '2 3' }, svg));
+}
+function timeLabels(svg, y) {
+  ticks().forEach(ms => {
+    const d = new Date(ms), day = isMidnight(ms);
+    const t = el('text', { x: X(ms), y, 'text-anchor': 'middle' }, svg);
+    t.textContent = day ? d.toLocaleDateString(undefined, { weekday: 'short' })
+      : TICK < 3600e3 ? fmtHM(ms) : String(d.getHours()).padStart(2, '0');
+    if (day) t.setAttribute('style', 'fill: var(--fg); font-weight: 600');
+  });
+}
+function roundBands(svg, y, h, labels) {
+  DATA.rounds.forEach((r, i) => {
+    const s = r.start, e = i + 1 < DATA.rounds.length ? DATA.rounds[i + 1].start : t1;
+    const width = Math.max(0, X(e) - X(s));
+    if (i % 2 === 0) el('rect', { x: X(s), y, width, height: h, class: 'band' }, svg);
+    el('line', { x1: X(s), x2: X(s), y1: y, y2: y + h, stroke: 'var(--fg2)', 'stroke-width': 1, opacity: 0.35 }, svg);
+    if (labels && width >= r.label.length * 6 + 4) {
+      const t = el('text', { x: X(s) + 3, y: y + 10, style: 'fill: var(--fg); font-weight: 600' }, svg);
+      t.textContent = r.label;
+    }
+  });
+}
+
+// ---------- KPIs ----------
+(function kpis() {
+  const top = DATA.models[0];
+  const kinds = Object.entries(DATA.kinds).map(([k, n]) => `${n} ${k}`).join(' · ');
+  const tiles = [
+    ['Cost at API list prices', fmt$(DATA.total), DATA.models.length > 1 ? `${fmt$(top.cost)} of it ${top.label}` : top.label],
+    ['Wall-clock', dur(t1 - t0), `${fmtT(t0)} → ${fmtT(t1)}${DATA.running ? ' · still running' : ''}`],
+    ['Agents run', DATA.agents.length, `${kinds} · ${plural(DATA.rounds.length, 'round')}`],
+  ];
+  const head = DATA.metrics[0], pts = head ? head.series[0].points : [];
+  if (pts.length) {
+    const unit = head.unit || '', goal = head.goal != null ? ' / ' + fmtV(head.goal) : '';
+    tiles.push([head.label, fmtV(pts[pts.length - 1].v) + unit + goal, `from ${fmtV(pts[0].v)}${unit}${head.hint ? ' · ' + head.hint : ''}`]);
+  } else {
+    tiles.push(['Hiccups', DATA.hiccups.length, `${DATA.hiccups.filter(h => h.severity >= 3).length} high`]);
+  }
+  document.getElementById('kpis').innerHTML = tiles.map(([l, v, d]) =>
+    `<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div><div class="d">${esc(d)}</div></div>`).join('');
+
+  const bits = [];
+  const kept = DATA.contributions.filter(c => c.outcome === 'kept').length;
+  if (DATA.contributions.length) bits.push(`<b>${kept}</b> of ${plural(DATA.contributions.length, 'contribution')} kept, <b>${DATA.contributions.length - kept}</b> reverted`);
+  bits.push(`<b>${DATA.hiccups.length}</b> ${DATA.hiccups.length === 1 ? 'hiccup' : 'hiccups'}, ${DATA.hiccups.filter(h => h.severity >= 3).length} high`);
+  if (DATA.stop) bits.push(`<b>Stopped</b> ${fmtT(DATA.stop.t)}: ${esc(DATA.stop.reason)}`);
+  else if (DATA.running) bits.push('<b>Still running</b> when this page was made');
+  document.getElementById('summary').innerHTML = bits.join(' · ');
+})();
+
+// ---------- timeline ----------
+(function timeline() {
+  const dim = DATA.agents.some(a => a.dim), failed = DATA.agents.some(a => a.status === 'failed');
+  const users = DATA.userMessages || [];
+  const glyph = d => `<svg viewBox="0 0 10 10">${d}</svg>`;
+  document.getElementById('tl-legend').innerHTML =
+    DATA.models.map(m => `<span><i class="sw" style="background:${C(m.color)}"></i>${esc(m.label)}</span>`).join('') +
+    (dim ? `<span><i class="sw" style="background:var(--fg2);opacity:.5"></i>lighter = lower reasoning effort</span>` : '') +
+    (failed ? `<span><i class="sw" style="background:transparent;border:1.5px solid var(--bad)"></i>failed</span>` : '') +
+    (DATA.hiccups.length ? `<span>${glyph('<path d="M5 1 L9 9 L1 9 Z" fill="var(--bad)"/>')}hiccup (size = severity)</span>` : '') +
+    (DATA.contributions.length ? `<span>${glyph('<circle cx="5" cy="5" r="3" fill="var(--fg2)"/>')}contribution kept</span><span>${glyph('<path d="M2 2 L8 8 M8 2 L2 8" stroke="var(--bad)" stroke-width="2"/>')}reverted</span>` : '') +
+    (users.length ? `<span>${glyph('<path d="M5 1 L9 5 L5 9 L1 5 Z" fill="var(--fg)"/>')}user message</span>` : '') +
+    (DATA.stop ? `<span>${glyph('<rect x="2" y="2" width="6" height="6" fill="var(--fg)"/>')}stop</span>` : '');
+
+  const lanes = [
+    ...(DATA.hiccups.length ? [{ key: '#hic', label: 'Hiccups', rows: 1, group: -3 }] : []),
+    ...(DATA.contributions.some(c => c.t != null) ? [{ key: '#gate', label: 'Gate', rows: 1, group: -3 }] : []),
+    { key: '#orch', label: 'Orchestrator', rows: 1, group: -2 },
+    ...DATA.lanes.map(l => ({ key: l.label, ...l })),
+  ];
+  const TOP = 16, LH = 17, BH = 11, AXIS = 22;
+  let y = TOP; const laneY = {};
+  lanes.forEach(l => { laneY[l.key] = y; y += l.rows * LH; });
+  const BODY = y - TOP, H = y + AXIS;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Timeline of the orchestrator and its agents by round' });
+  roundBands(svg, 0, H - AXIS, true);
+  timeGrid(svg, TOP, BODY);
+  lanes.forEach((l, i) => {
+    const t = el('text', { x: 0, y: laneY[l.key] + LH / 2 + 3.5, class: 'lane-label' }, svg); t.textContent = clip(l.label);
+    if (i && lanes[i - 1].group !== l.group) el('line', { x1: 0, x2: W - RIGHT, y1: laneY[l.key] - 1, y2: laneY[l.key] - 1, class: 'grid', opacity: .6 }, svg);
+  });
+  timeLabels(svg, H - 8);
+  const barY = (key, row = 0) => laneY[key] + row * LH + (LH - BH) / 2;
+  const usage = x => `${fmt$(x.cost)} · ${fmtTok(x.tokens.input)} in (${cachedPct(x.tokens)}% cached) / ${fmtTok(x.tokens.output)} out${x.partial ? ' · usage partly recorded' : ''}`;
+
+  DATA.turns.forEach(o => {
+    const x = X(o.start), w = Math.max(1.5, X(o.end) - x);
+    const r = el('rect', { x, y: barY('#orch'), width: w, height: BH, rx: 2, fill: mcolor(o.model), class: 'hit' }, svg);
+    bindTip(r, `<b>Orchestrator turn ${o.n}</b><br>${fmtHM(o.start)}–${o.running ? 'running' : fmtHM(o.end)} · ${dur(o.end - o.start)}<br>${usage(o)}${o.wake ? '<br><span class="r">Woken by ' + esc(o.wake) + '</span>' : ''}`);
+  });
+  users.forEach(u => {
+    const x = X(u.t), cy = laneY['#orch'] + LH / 2, s = 4.5;
+    const p = el('path', { d: `M${x} ${cy - s} L${x + s} ${cy} L${x} ${cy + s} L${x - s} ${cy} Z`, fill: 'var(--fg)', stroke: 'var(--bg)', 'stroke-width': 1, class: 'hit' }, svg);
+    bindTip(p, `<b>User message</b> <span class="r">${fmtT(u.t)}</span><br>${esc(u.text)}`);
+  });
+
+  DATA.agents.forEach(a => {
+    const x = X(a.start), w = Math.max(2, X(a.end) - x - 1), bad = a.status === 'failed';
+    const r = el('rect', { x, y: barY(a.lane, a.row), width: w, height: BH, rx: 2, fill: bad ? 'none' : mcolor(a.model), class: 'hit',
+      opacity: a.dim ? 0.5 : 1, stroke: bad ? 'var(--bad)' : 'none', 'stroke-width': bad ? 1.5 : 0 }, svg);
+    bindTip(r, `<b>${esc(a.title)}</b><br>${esc(MODEL[a.model].label)}${a.effort ? ' · ' + esc(a.effort) : ''}${a.status !== 'completed' ? ' · <span style="color:var(--bad)">' + esc(a.status) + '</span>' : ''}<br>${fmtHM(a.start)}–${a.running ? 'running' : fmtHM(a.end)} · ${dur(a.end - a.start)} · ${esc(a.round)}<br>${usage(a)}${a.gate ? '<br><span class="r">Gate: ' + esc(a.gate.join('; ')) + '</span>' : ''}`);
+  });
+
+  DATA.contributions.forEach(c => {
+    if (c.t == null) return;
+    const x = X(c.t), cy = laneY['#gate'] + LH / 2, kept = c.outcome === 'kept';
+    const g = kept ? el('circle', { cx: x, cy, r: 2.6, fill: 'var(--fg2)', class: 'hit' }, svg)
+      : el('path', { d: `M${x - 3.5} ${cy - 3.5} L${x + 3.5} ${cy + 3.5} M${x + 3.5} ${cy - 3.5} L${x - 3.5} ${cy + 3.5}`, stroke: 'var(--bad)', 'stroke-width': 2, class: 'hit' }, svg);
+    bindTip(g, `<b>${esc(c.id)} ${esc(c.outcome)}</b> <span class="r">${fmtT(c.t)}</span>${c.note ? '<br>' + esc(c.note) : ''}`);
+  });
+
+  DATA.hiccups.forEach(h => {
+    const x = X(h.t), sz = 3 + h.severity * 1.6, cy = laneY['#hic'] + LH / 2 + 1;
+    el('line', { x1: x, x2: x, y1: laneY['#hic'] + LH, y2: H - AXIS, stroke: SEVC[h.severity], 'stroke-width': 1, opacity: h.severity >= 3 ? 0.45 : 0.2, 'stroke-dasharray': '2 2' }, svg);
+    const p = el('path', { d: `M${x} ${cy - sz} L${x + sz} ${cy + sz * .8} L${x - sz} ${cy + sz * .8} Z`, fill: SEVC[h.severity], class: 'hit', stroke: 'var(--bg)', 'stroke-width': 1 }, svg);
+    bindTip(p, `<b>${esc(h.title)}</b><br><span class="r">${fmtT(h.t)} · ${esc(h.round)}${h.kind ? ' · ' + esc(h.kind) : ''} · ${SEVL[h.severity]}</span><br>${esc(h.detail)}`);
+  });
+
+  if (DATA.stop) {
+    const x = X(DATA.stop.t);
+    el('line', { x1: x, x2: x, y1: 4, y2: H - AXIS, stroke: 'var(--fg)', 'stroke-width': 1.5 }, svg);
+    const s = el('rect', { x: x - 3.5, y: 0, width: 7, height: 7, fill: 'var(--fg)', class: 'hit' }, svg);
+    bindTip(s, `<b>Stopped</b> <span class="r">${fmtT(DATA.stop.t)}</span><br>${esc(DATA.stop.reason)}`);
+  }
+  document.getElementById('timeline').appendChild(svg);
+})();
+
+// ---------- metrics ----------
+(function metrics() {
+  const panels = DATA.metrics.filter(p => p.series.some(s => s.points.length));
+  if (!panels.length) { document.getElementById('metrics-section').hidden = true; return; }
+  const PH = 58, GAP = 18, TOP = 6;
+  const H = TOP + panels.length * (PH + GAP) + 10;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Metric progress over time' });
+  roundBands(svg, 0, H - 16, false);
+  timeGrid(svg, 0, H - 16);
+  const SPARE = [4, 5, 3, 2, 1, 0];  // series without a model start from the colors models use least
+  panels.forEach((p, i) => {
+    const unit = p.unit || '', fmt = v => fmtV(v) + unit;
+    const y0 = TOP + i * (PH + GAP), y1 = y0 + PH;
+    const vals = p.series.flatMap(s => s.points.map(d => d.v)).concat(p.goal != null ? [p.goal] : []);
+    const lo = p.min ?? Math.min(0, ...vals), hi = p.max ?? Math.max(...vals);
+    const Y = v => y1 - (v - lo) / (hi - lo || 1) * PH;
+    el('line', { x1: LABEL, x2: W - RIGHT, y1, y2: y1, stroke: 'var(--fg2)', 'stroke-width': 1, opacity: .5 }, svg);
+    el('line', { x1: LABEL, x2: W - RIGHT, y1: Y(hi), y2: Y(hi), class: 'grid', 'stroke-dasharray': '1 3' }, svg);
+    if (p.goal != null) el('line', { x1: LABEL, x2: W - RIGHT, y1: Y(p.goal), y2: Y(p.goal), stroke: 'var(--fg2)', 'stroke-width': 1, 'stroke-dasharray': '4 3' }, svg);
+
+    let ly = y0 + 10;
+    wrap(p.label, 3).forEach(ln => { el('text', { x: 0, y: ly, class: 'lane-label', style: 'font-weight:600' }, svg).textContent = ln; ly += 12; });
+    wrap(p.hint || '', 2).filter(Boolean).forEach(ln => { el('text', { x: 0, y: ly }, svg).textContent = ln; ly += 11; });
+    el('text', { x: 0, y: ly, style: 'font-size:9.5px' }, svg).textContent = `axis ${fmt(lo)}–${fmt(hi)}${p.goal != null ? ', goal ' + fmt(p.goal) : ''}`;
+
+    const ends = []; let spare = 0;
+    p.series.forEach(sr => {
+      const pts = sr.points;
+      if (!pts.length) return;
+      const color = sr.model != null ? C(sr.model) : p.series.length === 1 ? 'var(--fg)' : C(SPARE[spare++ % 6]);
+      let d = '';
+      pts.forEach((pt, j) => { const x = X(pt.t), y = Y(pt.v); d += j === 0 ? `M${x} ${y}` : ` H${x} V${y}`; });
+      el('path', { d: d + ` H${X(t1)}`, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+      pts.forEach(pt => {
+        el('circle', { cx: X(pt.t), cy: Y(pt.v), r: pt.baseline ? 3.5 : 2.6, fill: pt.baseline ? 'var(--bg)' : color, stroke: color, 'stroke-width': 1.5 }, svg);
+        const hit = el('circle', { cx: X(pt.t), cy: Y(pt.v), r: 7, fill: 'transparent', class: 'hit' }, svg);
+        bindTip(hit, `<b>${esc(p.label)}${sr.name ? ' · ' + esc(sr.name) : ''}: ${fmt(pt.v)}</b><br><span class="r">${fmtT(pt.t)}</span>${pt.note ? '<br>' + esc(pt.note) : ''}`);
+      });
+      ends.push({ y: Y(pts[pts.length - 1].v), text: (sr.name ? sr.name + ' ' : '') + fmt(pts[pts.length - 1].v) });
+    });
+    ends.sort((a, b) => a.y - b.y);
+    let prev = -1e9;
+    ends.forEach(lb => {
+      const y = Math.max(lb.y - 6, prev + 11); prev = y;
+      el('text', { x: W - RIGHT, y, 'text-anchor': 'end', style: 'fill: var(--fg); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 3px' }, svg).textContent = lb.text;
+    });
+  });
+  timeLabels(svg, H - 2);
+  document.getElementById('metrics').appendChild(svg);
+})();
+
+// ---------- cost ----------
+(function cost() {
+  const host = document.getElementById('cost-chart');
+  const legend = items => `<div class="legend">${items.join('')}</div>`;
+  const draw = { round: byRound, model: byModel };
+  tabs(document.getElementById('cost-tabs'), { round: 'By round', model: 'By model and token type' }, k => { host.innerHTML = ''; draw[k](); });
+
+  function byRound() {
+    const rows = DATA.costByRound;
+    const sum = r => DATA.models.reduce((s, m) => s + (r.byModel[m.id] || 0), 0);
+    const H = 220, L = 40, B = 22, Tp = 14;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Cost per round stacked by model' });
+    const max = Math.max(...rows.map(sum), 1e-9);
+    const raw = max / 4, pow = 10 ** Math.floor(Math.log10(raw)), f = raw / pow;
+    const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * pow, nice = Math.ceil(max / step) * step;
+    const Y = v => H - B - v / nice * (H - B - Tp);
+    for (let v = 0; v <= nice + step / 2; v += step) {
+      el('line', { x1: L, x2: W - RIGHT, y1: Y(v), y2: Y(v), class: 'grid', opacity: v ? .6 : 1 }, svg);
+      el('text', { x: L - 5, y: Y(v) + 3, 'text-anchor': 'end' }, svg).textContent = '$' + +v.toFixed(2);
+    }
+    const bw = (W - L - RIGHT) / rows.length;
+    rows.forEach((r, i) => {
+      let acc = 0; const x = L + i * bw + bw * .2, w = bw * .6, total = sum(r);
+      DATA.models.forEach((m, j) => {
+        const v = r.byModel[m.id] || 0; if (!v) return;
+        const top = DATA.models.slice(j + 1).every(mm => !(r.byModel[mm.id] > 0));
+        const rect = el('rect', { x, y: Y(acc + v), width: w, height: Math.max(0, Y(acc) - Y(acc + v) - (acc > 0 ? 1 : 0)), fill: C(m.color), rx: top ? 3 : 0, class: 'hit' }, svg);
+        bindTip(rect, `<b>${esc(r.label)} · ${esc(m.label)}</b><br>${fmt$(v)} of ${fmt$(total)}`);
+        acc += v;
+      });
+      el('text', { x: x + w / 2, y: Y(total) - 4, 'text-anchor': 'middle', style: 'fill: var(--fg)' }, svg).textContent = fmt$(total);
+      el('text', { x: x + w / 2, y: H - 7, 'text-anchor': 'middle' }, svg).textContent = r.label.length * 6 > bw ? r.label.slice(0, Math.max(2, Math.floor(bw / 6))) : r.label;
+    });
+    host.innerHTML = legend(DATA.models.map(m => `<span><i class="sw" style="background:${C(m.color)}"></i>${esc(m.label)}</span>`));
+    host.appendChild(svg);
+    const note = document.createElement('p'); note.className = 'small';
+    note.textContent = 'Each agent and orchestrator turn counts toward the round in progress when it started.';
+    host.appendChild(note);
+  }
+  function byModel() {
+    const parts = [['cacheRead', 'Cache reads', 'cached'], ['uncached', 'Uncached input', null], ['cacheWrite', 'Cache writes', 'cacheWrite'], ['output', 'Output', 'output']];
+    const op = { cacheRead: .35, uncached: .6, cacheWrite: .8, output: 1 };
+    const max = Math.max(...DATA.models.map(m => m.cost), 1e-9);
+    const RH = 30, L = Math.max(110, LABEL), H = DATA.models.length * RH + 12;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Cost per model split by token type' });
+    const Xc = v => L + v / max * (W - L - 70);
+    DATA.models.forEach((m, i) => {
+      const y = 6 + i * RH;
+      el('text', { x: 0, y: y + 14, class: 'lane-label' }, svg).textContent = m.label;
+      let acc = 0;
+      parts.forEach(([k, lab, tk]) => {
+        const v = m.parts[k] || 0; if (v <= 0) return;
+        const tokens = tk ? m.tok[tk] : Math.max(0, m.tok.input - m.tok.cached - m.tok.cacheWrite);
+        const rect = el('rect', { x: Xc(acc) + (acc ? 1 : 0), y, width: Math.max(0.5, Xc(acc + v) - Xc(acc) - (acc ? 1 : 0)), height: 20, fill: C(m.color), opacity: op[k], class: 'hit' }, svg);
+        bindTip(rect, `<b>${esc(m.label)} · ${lab}</b><br>${fmt$(v)} · ${fmtTok(tokens)} tokens`);
+        acc += v;
+      });
+      el('text', { x: Xc(acc) + 6, y: y + 14, style: 'fill: var(--fg); font-weight:600' }, svg).textContent = fmt$(m.cost);
+    });
+    host.innerHTML = legend(parts.map(([k, lab]) => `<span><i class="sw" style="background:var(--fg2);opacity:${op[k]}"></i>${lab}</span>`));
+    host.appendChild(svg);
+  }
+
+  const count = m => [m.agents && plural(m.agents, 'agent'), m.turns && plural(m.turns, 'turn')].filter(Boolean).join(', ');
+  document.getElementById('cost-table').innerHTML =
+    `<thead><tr><th>Model</th><th>Role</th><th class="n">Ran as</th><th class="n">Input tok</th><th class="n">Cached</th><th class="n">Output tok</th><th class="n">$/M in · out</th><th class="n">Cost</th><th class="n">Share</th></tr></thead><tbody>` +
+    DATA.models.map(m => `<tr><td><i class="sw" style="background:${C(m.color)}"></i> ${esc(m.label)}</td><td>${esc(m.roles.join(', '))}</td><td class="n">${count(m)}</td><td class="n">${fmtTok(m.tok.input)}</td><td class="n">${cachedPct(m.tok)}%</td><td class="n">${fmtTok(m.tok.output)}</td><td class="n">$${m.input} · $${m.output}</td><td class="n"><b>${fmt$(m.cost)}</b></td><td class="n">${Math.round(m.cost / (DATA.total || 1) * 100)}%</td></tr>`).join('') +
+    `<tr><td colspan="7"><b>Total</b></td><td class="n"><b>${fmt$(DATA.total)}</b></td><td class="n">100%</td></tr></tbody>`;
+})();
+
+// ---------- hiccups ----------
+(function hiccups() {
+  const tb = document.getElementById('hiccups'), tabHost = document.getElementById('hic-tabs');
+  const all = DATA.hiccups, big = all.filter(h => h.severity >= 2);
+  if (!all.length) { tabHost.hidden = true; tb.innerHTML = '<tbody><tr><td class="small">None found in the ledger or the thread.</td></tr></tbody>'; return; }
+  const draw = rows => {
+    tb.innerHTML = `<thead><tr><th>When</th><th>Round</th><th>Severity</th><th>What happened</th></tr></thead><tbody>` +
+      rows.map(h => `<tr><td class="small" style="white-space:nowrap">${fmtT(h.t)}</td><td style="white-space:nowrap">${esc(h.round)}</td><td><span class="sev"><i style="background:${SEVC[h.severity]}"></i>${SEVL[h.severity]}</span></td><td><b>${esc(h.title)}</b>${h.kind ? ' <span class="small">· ' + esc(h.kind) + '</span>' : ''}<br><span class="small">${esc(h.detail)}</span></td></tr>`).join('') + '</tbody>';
+  };
+  // a long list opens on what cost the most
+  if (all.length > 12 && big.length && big.length < all.length) {
+    tabs(tabHost, { big: `High and medium (${big.length})`, all: `All (${all.length})` }, k => draw(k === 'big' ? big : all));
+  } else { tabHost.hidden = true; draw(all); }
+})();
+
+// ---------- notes ----------
+(function notes() {
+  const link = u => /^https?:\/\//.test(u) ? `<a href="${esc(u)}">${esc(new URL(u).hostname)}</a>` : esc(u);
+  const auto = [
+    'Prices per million tokens (input, output, cache read, cache write): ' +
+      DATA.models.map(m => `${esc(m.label)} $${m.input}, $${m.output}, $${m.cacheRead}, $${m.cacheWrite} (${link(m.source)})`).join('; ') + '.',
+    'Cost is what the recorded tokens would cost at these list prices. Subscriptions, batch and long-context rates are left out.',
+  ];
+  if (DATA.partial.length) auto.push(`Usage was only partly recorded for ${esc(DATA.partial.join(', '))}, so that cost is a floor.`);
+  if (DATA.otherTokens) auto.push(`${fmtTok(DATA.otherTokens)} tokens were recorded without a model (native subagents and side calls) and are left unpriced.`);
+  document.getElementById('notes').innerHTML = DATA.notes.map(n => `<li>${esc(n)}</li>`).concat(auto.map(n => `<li>${n}</li>`)).join('');
+})();
+</script>
+</body>
+</html>
