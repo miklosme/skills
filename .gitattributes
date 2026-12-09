@@ -1,0 +1,6 @@
+# GitHub language bar: show only Markdown, HTML, Python, and Shell
+*.md linguist-detectable=true
+*.py linguist-detectable=true
+*.js linguist-detectable=false
+*.cjs linguist-detectable=false
+*.cmd linguist-detectable=false
