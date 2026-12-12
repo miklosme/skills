@@ -16,7 +16,7 @@ To add an upstream skill, copy its folder in and add a source to `upstreams.json
 
 # impeccable
 
-Copied unmodified; last synced at `2c8eadf`. Upstream also ships subagents in `.claude/agents`; not taken.
+Copied unmodified; last synced at `d5d8b75`. Upstream also ships subagents in `.claude/agents`; not taken.
 
 Upstream changes not taken: none yet.
 
@@ -36,5 +36,17 @@ Local edits, kept when syncing:
 - `file-pr` requires before/after screenshots for visible changes and uploads them to an orphan `pr-media` branch (adapted from the `pr-desc` skill and `rigor/playbooks/opening-a-pr.md` in skills-shared).
 
 Skills not taken: `catch-up` (added upstream; not yet judged).
+
+Upstream changes not taken: none yet.
+
+# brag
+
+`brag-slim` copied unmodified from `skills/brag-slim` at `0637943`.
+
+Upstream changes not taken: none yet.
+
+# portless
+
+`portless` copied unmodified from `skills/portless`; last synced at `3c0b980`.
 
 Upstream changes not taken: none yet.

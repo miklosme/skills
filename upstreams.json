@@ -4,7 +4,7 @@
       "name": "impeccable",
       "repo": "https://github.com/pbakaus/impeccable",
       "sources": [
-        { "from": ".agents/skills/impeccable", "to": "impeccable", "pin": "2c8eadfe116fd49e53ac8bc7e0b90495758335e5" }
+        { "from": ".agents/skills/impeccable", "to": "impeccable", "pin": "d5d8b7526ed8818e8715ae446ed60dc3d949c900" }
       ]
     },
     {
@@ -18,15 +18,29 @@
       "name": "tstack",
       "repo": "https://github.com/t3dotgg/tstack",
       "sources": [
-        { "from": "skills/babysit-pr", "to": "babysit-pr", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/council", "to": "council", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/file-pr", "to": "file-pr", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/full-send", "to": "full-send", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/full-stop", "to": "full-stop", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/leaving-pr-comments", "to": "leaving-pr-comments", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/modernize", "to": "modernize", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/sol-loop", "to": "sol-loop", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" },
-        { "from": "skills/takeover", "to": "takeover", "pin": "1a1d7b076a633d31a33b2f3b984b7f9a9351246d" }
+        { "from": "skills/babysit-pr", "to": "babysit-pr", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/council", "to": "council", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/file-pr", "to": "file-pr", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/full-send", "to": "full-send", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/full-stop", "to": "full-stop", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/leaving-pr-comments", "to": "leaving-pr-comments", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/modernize", "to": "modernize", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/sol-loop", "to": "sol-loop", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" },
+        { "from": "skills/takeover", "to": "takeover", "pin": "1b7c50ecfdd85154180fa0282a75a7f635ea451e" }
+      ]
+    },
+    {
+      "name": "brag",
+      "repo": "https://github.com/latent-spaces/brag",
+      "sources": [
+        { "from": "skills/brag-slim", "to": "brag-slim", "pin": "06379432a9243c951dfcc051153be18d2d261044" }
+      ]
+    },
+    {
+      "name": "portless",
+      "repo": "https://github.com/vercel-labs/portless",
+      "sources": [
+        { "from": "skills/portless", "to": "portless", "pin": "3c0b980c9122a5dd987aa1fc35cb775a0952b0a4" }
       ]
     }
   ]
