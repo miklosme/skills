@@ -1,15 +1,14 @@
 #!/bin/bash
-# Links every skill in ~/.agents/skills into ~/.claude/skills, and global/AGENTS.md
-# into ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md. Codex reads ~/.agents/skills
-# directly. Only creates, repairs, or prunes symlinks; never replaces a real file.
+# Link this checkout's skills into ~/.agents/skills and ~/.claude/skills.
+# Only create, repair, or prune symlinks. Never replace a real file.
 #
 #   bin/link-skills                 apply
 #   bin/link-skills --check         report what would change, exit 1 if anything would
 #   bin/link-skills --install-hook  apply, then rerun after every `git pull` (post-merge hook)
 set -euo pipefail
 
-repo="$(cd "${SKILLS_DIR:-$HOME/.agents/skills}" && pwd)"
-claude_skills="$HOME/.claude/skills"
+script="$(realpath "$0")"
+repo="$(cd "${SKILLS_DIR:-${script%/*}/..}" && pwd -P)"
 check=0
 install_hook=0
 case "${1:-}" in
@@ -33,7 +32,7 @@ change() {
 # ensure_link <link path> <target>
 ensure_link() {
   local link="$1" target="$2"
-  if [ -L "$link" ] && [ "$(realpath "$link" 2>/dev/null)" = "$(realpath "$target")" ]; then
+  if [[ "$link" -ef "$target" ]]; then
     return
   fi
   if [ -e "$link" ] && [ ! -L "$link" ]; then
@@ -46,28 +45,35 @@ ensure_link() {
   change "$(printf '%-7s %s -> %s' "$verb" "$link" "$target")" ln -sfn "$target" "$link"
 }
 
-[ "$check" = 1 ] || mkdir -p "$claude_skills"
-for skill_md in "$repo"/*/SKILL.md; do
-  [ -f "$skill_md" ] || continue
-  dir="${skill_md%/SKILL.md}"
-  ensure_link "$claude_skills/${dir##*/}" "$dir"
+for dest in "$HOME/.agents/skills" "$HOME/.claude/skills"; do
+  # Older installs may have the checkout itself at one of these paths.
+  [[ "$dest" -ef "$repo" ]] && continue
+  [ "$check" = 1 ] || mkdir -p "$dest"
+  for skill_md in "$repo"/*/SKILL.md; do
+    [ -f "$skill_md" ] || continue
+    dir="${skill_md%/SKILL.md}"
+    ensure_link "$dest/${dir##*/}" "$dir"
+  done
+
+  # Only prune dangling links that this checkout would have created.
+  for link in "$dest"/*; do
+    if [[ -L "$link" && ! -e "$link" && "$(readlink "$link")" == "$repo/${link##*/}" ]]; then
+      change "remove  $link (dangling: $(readlink "$link"))" rm "$link"
+    fi
+  done
 done
 
-for link in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md"; do
-  if [ -d "${link%/*}" ] && [ -e "$repo/global/AGENTS.md" ]; then
-    ensure_link "$link" "$repo/global/AGENTS.md"
+if [ -f "$repo/global/AGENTS.md" ]; then
+  ensure_link "$HOME/.claude/CLAUDE.md" "$repo/global/AGENTS.md"
+  if [ -d "$HOME/.codex" ]; then
+    ensure_link "$HOME/.codex/AGENTS.md" "$repo/global/AGENTS.md"
   fi
-done
-
-# Prune links into this repo whose skill was removed or renamed.
-for link in "$claude_skills"/*; do
-  if [ -L "$link" ] && ! [ -e "$link" ] && [[ "$(readlink "$link")" == *.agents/skills/* ]]; then
-    change "remove  $link (dangling: $(readlink "$link"))" rm "$link"
-  fi
-done
+fi
 
 if [ "$install_hook" = 1 ]; then
-  hook="$(cd "$repo" && realpath "$(git rev-parse --git-path hooks)")/post-merge"
+  hooks="$(git -C "$repo" rev-parse --path-format=absolute --git-path hooks)"
+  mkdir -p "$hooks"
+  hook="$hooks/post-merge"
   hook_body="$(printf '#!/bin/sh\nexec "%s/bin/link-skills"' "$repo")"
   if [ -L "$hook" ] || { [ -e "$hook" ] && [ "$(cat "$hook")" != "$hook_body" ]; }; then
     echo "skip    $hook already exists; add \"$repo/bin/link-skills\" to it by hand" >&2
