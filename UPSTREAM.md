@@ -35,7 +35,7 @@ Local edits, kept when syncing:
 - `council` defaults to Claude Opus 5.5, Gemini 4 Neon, and GPT 6.1 Sol at standard speed.
 - `file-pr` requires before/after screenshots for visible changes and uploads them to an orphan `pr-media` branch (adapted from the `pr-desc` skill and `rigor/playbooks/opening-a-pr.md` in skills-shared).
 
-Skills not taken: `catch-up` (added upstream; not yet judged).
+Skills not taken: `catch-up` (not needed for our workflow).
 
 At `b4260d8`, skipped the generic flagship examples and Gemini Pro in the `council` instructions and score table to keep the local model choices and standard speed.
 
