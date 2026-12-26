@@ -16,13 +16,13 @@ To add an upstream skill, copy its folder in and add a source to `upstreams.json
 
 # impeccable
 
-Copied unmodified; last synced at `d5d8b75`. Upstream also ships subagents in `.claude/agents`; not taken.
+Copied unmodified; last synced at `ba1ff6f`. Upstream also ships subagents in `.claude/agents`; not taken.
 
 Upstream changes not taken: none yet.
 
 # find-skills
 
-Copied unmodified at `773fb2c`.
+Copied unmodified at `97dc068`.
 
 Upstream changes not taken: none yet.
 
@@ -32,21 +32,21 @@ Nine skills copied from `skills/`: `babysit-pr`, `council`, `file-pr`, `full-sen
 
 Local edits, kept when syncing:
 
-- `council` names Gemini Neon where upstream says Gemini Pro.
+- `council` defaults to Claude Opus 5.5, Gemini 4 Neon, and GPT 6.1 Sol at standard speed.
 - `file-pr` requires before/after screenshots for visible changes and uploads them to an orphan `pr-media` branch (adapted from the `pr-desc` skill and `rigor/playbooks/opening-a-pr.md` in skills-shared).
 
-Skills not taken: `catch-up` (added upstream; not yet judged).
+Skills not taken: `catch-up` (not needed for our workflow).
 
-Upstream changes not taken: none yet.
+At `b4260d8`, skipped the generic flagship examples and Gemini Pro in the `council` instructions and score table to keep the local model choices and standard speed.
 
 # brag
 
-`brag-slim` copied unmodified from `skills/brag-slim` at `0637943`.
+`brag-slim` copied unmodified from `skills/brag-slim` at `9768adf`.
 
 Upstream changes not taken: none yet.
 
 # portless
 
-`portless` copied unmodified from `skills/portless`; last synced at `3c0b980`.
+`portless` copied unmodified from `skills/portless`; last synced at `419d7bc`.
 
 Upstream changes not taken: none yet.
