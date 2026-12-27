@@ -10,7 +10,7 @@ checks (skip fixes to code being replaced).
 
 Run three read-only delegates in parallel at high reasoning effort and
 standard speed, never fast mode. Use Claude Opus 5.5, Gemini 4 Neon, and
-GPT 6.1 Sol unless the user names other models.
+GPT 6.3 Astra unless the user names other models.
 
 For code reviews or `council N`, ask each delegate for a score out of 10. Tell
 them to flag low-value or redundant tests and not deduct points for missing
@@ -38,8 +38,8 @@ Rounds: 2
 
 | Delegate        | Round 1 | Round 2 |
 | --------------- | ------- | ------- |
-| Claude Opus 5.5 | 7/10    | 9/10    |
-| GPT 6.1 Sol     | 8/10    | 10/10   |
+| Claude Opus 5.6 | 7/10    | 9/10    |
+| GPT 6.3 Astra   | 8/10    | 10/10   |
 | Gemini 4 Neon   | 7/10    | 9/10    |
 ```
 
