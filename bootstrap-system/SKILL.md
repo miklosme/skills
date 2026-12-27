@@ -6,11 +6,7 @@ disable-model-invocation: true
 
 # Bootstrap a system
 
-A **system** is a repo where an agent does one job for the human, over and over. The human steers it, audits it and improves it. Software projects live in `~/github`; systems live in `~/systems`.
-
-- **One role each.** The first word of the name says what it does: `study-`, `research-`, `render-`. Each has its own tools and conventions, so changing one leaves the others alone.
-- **Input or output.** An input system turns sources into findings. An output system turns ideas into finished pieces. One input can feed many outputs.
-- **Connected by reading.** Agents follow a path to another system and read its files. Prose is the whole integration: no shared packages, sync jobs or schemas between systems.
+Read `~/systems/README.md` first. It explains what a system is and how systems work together.
 
 `new_system` has just made this repo, with `TODO` in every document. Your job is to find out what the human wants and turn the placeholders into a working system.
 
@@ -18,7 +14,7 @@ A **system** is a repo where an agent does one job for the human, over and over.
 
 Read the files here. If the `TODO`s are gone, the system is already set up: say so, and ask what they want to change.
 
-Then read the `README.md` of every system in `~/systems/`. The first four are `research-ai-content`, `study-linkedin-growth`, `study-content-creation` (inputs) and `linkedin-content` (output). Pick the one closest to what this name suggests and read its `AGENTS.md` and `LENS.md` as a worked example.
+Then read the `README.md` of every system in `~/systems/`. Pick the one closest to what this name suggests and read its `AGENTS.md` and `LENS.md` as a worked example.
 
 **Done when** you can name the closest existing system and the likely neighbors.
 
