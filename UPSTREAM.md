@@ -50,3 +50,9 @@ Upstream changes not taken: none yet.
 `portless` copied unmodified from `skills/portless`; last synced at `419d7bc`.
 
 Upstream changes not taken: none yet.
+
+# blood
+
+Copied `skills/blood` unmodified at `23839b8`. Keep [the MIT license](licenses/blood.txt) in sync with the upstream root `LICENSE`.
+
+All upstream skill changes included.

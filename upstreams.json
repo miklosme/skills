@@ -42,6 +42,13 @@
       "sources": [
         { "from": "skills/portless", "to": "portless", "pin": "419d7bceaf77f11766849f130387e57a0919ff8a" }
       ]
+    },
+    {
+      "name": "blood",
+      "repo": "https://github.com/anomalyco/blood",
+      "sources": [
+        { "from": "skills/blood", "to": "blood", "pin": "23839b8c6b71a82693ec717417c067b48417f326" }
+      ]
     }
   ]
 }
