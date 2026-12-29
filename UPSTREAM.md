@@ -56,3 +56,9 @@ Upstream changes not taken: none yet.
 Copied `skills/blood` unmodified at `23839b8`. Keep [the MIT license](licenses/blood.txt) in sync with the upstream root `LICENSE`.
 
 All upstream skill changes included.
+
+# bloodshot
+
+Copied `skills/bloodshot` unmodified from `dev` at `dd91cf3`. Keep [the MIT license](licenses/bloodshot.txt) in sync with the upstream root `LICENSE`.
+
+Run film commands and the shot calculator from a [Bloodshot checkout](https://github.com/anomalyco/bloodshot). They depend on files outside the skill folder.

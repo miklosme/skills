@@ -49,6 +49,13 @@
       "sources": [
         { "from": "skills/blood", "to": "blood", "pin": "23839b8c6b71a82693ec717417c067b48417f326" }
       ]
+    },
+    {
+      "name": "bloodshot",
+      "repo": "https://github.com/anomalyco/bloodshot",
+      "sources": [
+        { "from": "skills/bloodshot", "to": "bloodshot", "pin": "dd91cf30940c35be5a66bc66eae6c73716bf91bd" }
+      ]
     }
   ]
 }
